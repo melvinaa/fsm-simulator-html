@@ -1,0 +1,1371 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FSM Simulator (DFA & NFA)</title>
+    <style>
+      :root {
+        --bg: #f6f4f0;
+        --surface: #ffffff;
+        --surface-soft: #faf8f5;
+        --border: #e2dcd3;
+        --text: #1f1c18;
+        --muted: #5c554c;
+        --accent: #b45309;
+        --accent-dark: #92400e;
+        --teal: #0f766e;
+        --green-bg: #dcfce7;
+        --green-border: #15803d;
+        --yellow-bg: #fde047;
+        --yellow-border: #b45309;
+        --rej-bg: #fecaca;
+        --rej-border: #be123c;
+        --red-bg: #fee2e2;
+        --red-text: #991b1b;
+        --ok-bg: #dcfce7;
+        --ok-text: #166534;
+        --info-bg: #f0fdfa;
+        --info-text: #115e59;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.45;
+      }
+
+      .container {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 18px 20px 32px;
+      }
+
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+
+      header h1 {
+        margin: 0;
+        font-size: 1.45rem;
+      }
+
+      header p {
+        margin: 2px 0 0;
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 390px 1fr;
+        gap: 18px;
+        align-items: start;
+      }
+
+      @media (max-width: 960px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 16px;
+        box-shadow: 0 2px 8px rgba(31, 28, 24, 0.04);
+      }
+
+      .card h2 {
+        margin: 0 0 10px;
+        font-size: 1.05rem;
+      }
+
+      .row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 10px;
+        flex-wrap: wrap;
+      }
+
+      .row > * {
+        flex: 1;
+      }
+
+      select,
+      input[type="text"],
+      textarea {
+        width: 100%;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 9px 11px;
+        font-size: 0.92rem;
+        color: var(--text);
+        background: var(--surface);
+      }
+
+      textarea {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        min-height: 195px;
+        resize: vertical;
+        line-height: 1.4;
+      }
+
+      select:focus,
+      input:focus,
+      textarea:focus {
+        outline: 2px solid rgba(180, 83, 9, 0.25);
+        border-color: var(--accent);
+      }
+
+      button {
+        border: 1px solid var(--border);
+        background: var(--surface-soft);
+        color: var(--text);
+        border-radius: 10px;
+        padding: 8px 12px;
+        font-size: 0.88rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition:
+          background 0.15s,
+          border-color 0.15s;
+      }
+
+      button:hover {
+        background: #efeae2;
+        border-color: #cfc6b9;
+      }
+
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+      }
+
+      button.primary:hover {
+        background: var(--accent-dark);
+      }
+
+      button.teal {
+        background: var(--teal);
+        border-color: var(--teal);
+        color: #ffffff;
+      }
+
+      button.teal:hover {
+        background: #0d635c;
+      }
+
+      .radio-group {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 0.9rem;
+        margin-bottom: 10px;
+        color: var(--muted);
+      }
+
+      .radio-group label {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        cursor: pointer;
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      .banner {
+        padding: 9px 12px;
+        border-radius: 10px;
+        font-size: 0.88rem;
+        margin-top: 8px;
+        border: 1px solid transparent;
+      }
+
+      .banner.ok {
+        background: var(--ok-bg);
+        color: var(--ok-text);
+        border-color: #bbf7d0;
+      }
+
+      .banner.info {
+        background: var(--info-bg);
+        color: var(--info-text);
+        border-color: #99f6e4;
+      }
+
+      .banner.err {
+        background: var(--red-bg);
+        color: var(--red-text);
+        border-color: #fecaca;
+      }
+
+      .ribbon {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.95rem;
+        padding: 8px 11px;
+        background: var(--surface-soft);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        margin-bottom: 10px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .char-box {
+        padding: 2px 7px;
+        border-radius: 6px;
+        border: 1px solid transparent;
+      }
+
+      .char-next {
+        background: var(--yellow-bg);
+        border-color: var(--yellow-border);
+        font-weight: 700;
+      }
+
+      .char-done {
+        color: #8c8275;
+      }
+
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        align-items: center;
+        font-size: 0.82rem;
+        color: var(--muted);
+        background: var(--surface-soft);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 7px 12px;
+        margin-bottom: 8px;
+      }
+
+      .dot {
+        display: inline-block;
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        vertical-align: middle;
+        margin-right: 4px;
+      }
+
+      .dot-active {
+        background: var(--yellow-bg);
+        border: 2px solid var(--yellow-border);
+      }
+
+      .dot-rejected {
+        background: var(--rej-bg);
+        border: 2px solid var(--rej-border);
+      }
+
+      .dot-accept {
+        background: var(--green-bg);
+        border: 2px solid var(--green-border);
+      }
+
+      .dot-normal {
+        background: #ffffff;
+        border: 2px solid #1f1c18;
+      }
+
+      .line-active {
+        display: inline-block;
+        width: 18px;
+        height: 3px;
+        background: #ca8a04;
+        vertical-align: middle;
+        margin-right: 4px;
+      }
+
+      .hint {
+        font-size: 0.82rem;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+
+      svg#fsmSvg {
+        width: 100%;
+        height: 360px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: #ffffff;
+        user-select: none;
+        display: block;
+      }
+
+      .bottom-section {
+        margin-top: 18px;
+        display: grid;
+        grid-template-columns: 1fr 1.3fr;
+        gap: 18px;
+      }
+
+      @media (max-width: 960px) {
+        .bottom-section {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.88rem;
+      }
+
+      th,
+      td {
+        border: 1px solid var(--border);
+        padding: 7px 10px;
+        text-align: left;
+      }
+
+      th {
+        background: var(--surface-soft);
+        font-weight: 700;
+      }
+
+      .table-wrap {
+        max-height: 250px;
+        overflow: auto;
+        border-radius: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <div>
+          <h1>FSM Simulator (DFA &amp; NFA)</h1>
+          <p>
+            Simulator visual langkah demi langkah untuk Deterministic &amp;
+            Non-deterministic Finite Automata
+          </p>
+        </div>
+      </header>
+
+      <div class="grid">
+        <!-- PANEL 1: INPUT DEFINISI MESIN -->
+        <section class="card">
+          <h2>1. Input Definisi Mesin</h2>
+
+          <div class="row">
+            <select id="presetSelect" aria-label="Preset soal"></select>
+            <button type="button" id="btnLoadPreset" style="flex: 0 0 auto">
+              Muat
+            </button>
+          </div>
+
+          <textarea id="fsmInput" aria-label="Definisi 5-tupel FSM"></textarea>
+
+          <div class="radio-group" style="margin-top: 8px">
+            <span>Tipe random FSM:</span>
+            <label
+              ><input type="radio" name="randType" value="DFA" checked />
+              DFA</label
+            >
+            <label
+              ><input type="radio" name="randType" value="NFA" /> NFA</label
+            >
+          </div>
+
+          <div class="row">
+            <button type="button" id="btnRandomFSM">Random FSM</button>
+            <button type="button" id="btnParseFSM" class="primary">
+              Parse / Render
+            </button>
+          </div>
+
+          <div id="fsmStatusBanner" class="banner info"></div>
+        </section>
+
+        <!-- PANEL 2 & 3: SIMULATOR & VISUALISASI -->
+        <section class="card">
+          <h2>3. Simulator Pengujian String</h2>
+
+          <div class="row">
+            <input
+              type="text"
+              id="testStringInput"
+              value="1101"
+              placeholder="Ketik string uji, misal: aabb atau 1101"
+            />
+          </div>
+
+          <div class="row">
+            <button type="button" id="btnRandStr">Random string</button>
+            <button type="button" id="btnAccStr">Acceptable string</button>
+            <button type="button" id="btnUnaccStr">Unacceptable string</button>
+          </div>
+
+          <div class="row">
+            <button type="button" id="btnReset">Start / Reset</button>
+            <button type="button" id="btnBack">Step Backward</button>
+            <button type="button" id="btnNext" class="teal">
+              Step Forward
+            </button>
+            <button type="button" id="btnAll" class="primary">Run All</button>
+          </div>
+
+          <div id="stringRibbon" class="ribbon"></div>
+          <div id="simStatusBanner" class="banner info"></div>
+
+          <h2 style="margin-top: 14px">2. Visualisasi Diagram Grafis</h2>
+          <div class="legend">
+            <span
+              ><span class="dot dot-active"></span><b>Kuning</b> = State
+              aktif</span
+            >
+            <span
+              ><span class="dot dot-rejected"></span><b>Pink/Merah muda</b> =
+              State aktif saat REJECTED</span
+            >
+            <span
+              ><span class="dot dot-accept"></span
+              ><b>Hijau (lingkaran ganda)</b> = State akhir (F)</span
+            >
+            <span
+              ><span class="dot dot-normal"></span><b>Putih</b> = State
+              biasa</span
+            >
+            <span
+              ><span class="line-active"></span><b>Panah kuning</b> = Transisi
+              aktif</span
+            >
+          </div>
+          <div class="hint">
+            Seret lingkaran <em>state</em> untuk mengatur posisi. Panah masuk
+            kiri = <em>state</em> awal (S).
+          </div>
+          <svg id="fsmSvg" viewBox="0 0 820 360"></svg>
+        </section>
+      </div>
+
+      <!-- TABEL TRANSISI & RIWAYAT LANGKAH -->
+      <div class="bottom-section">
+        <section class="card">
+          <h2>Tabel Transisi Otomatis</h2>
+          <div class="table-wrap" id="transitionTableWrap"></div>
+        </section>
+
+        <section class="card">
+          <h2>Riwayat Langkah Simulasi (Step Log)</h2>
+          <div class="table-wrap" id="stepLogWrap"></div>
+        </section>
+      </div>
+    </div>
+
+    <script>
+      const PRESETS = {
+        "String berakhiran '01' (DFA)": {
+          defaultString: "1101",
+          text: `Q: q0, q1, q2
+Sigma: 0, 1
+S: q0
+F: q2
+delta:
+q0, 0 -> q1
+q0, 1 -> q0
+q1, 0 -> q1
+q1, 1 -> q2
+q2, 0 -> q1
+q2, 1 -> q0`,
+        },
+        "Jumlah '0' genap (DFA)": {
+          defaultString: "0100",
+          text: `Q: q_even, q_odd
+Sigma: 0, 1
+S: q_even
+F: q_even
+delta:
+q_even, 0 -> q_odd
+q_even, 1 -> q_even
+q_odd, 0 -> q_even
+q_odd, 1 -> q_odd`,
+        },
+        "Pola 'aabb' (DFA)": {
+          defaultString: "aabb",
+          text: `Q: q0, q1, q2, q3, q4, dead
+Sigma: a, b
+S: q0
+F: q4
+delta:
+q0, a -> q1
+q0, b -> dead
+q1, a -> q2
+q1, b -> dead
+q2, a -> dead
+q2, b -> q3
+q3, a -> dead
+q3, b -> q4
+q4, a -> dead
+q4, b -> dead
+dead, a -> dead
+dead, b -> dead`,
+        },
+        "NFA: mengandung substring '101'": {
+          defaultString: "11010",
+          text: `Q: q0, q1, q2, q3
+Sigma: 0, 1
+S: q0
+F: q3
+delta:
+q0, 0 -> q0
+q0, 1 -> q0, q1
+q1, 0 -> q2
+q2, 1 -> q3
+q3, 0 -> q3
+q3, 1 -> q3`,
+        },
+      };
+
+      let currentFSM = null;
+      let simSteps = [];
+      let currentStepIdx = 0;
+      let simStarted = false;
+      let nodePositions = {};
+      let draggingState = null;
+
+      const presetSelect = document.getElementById("presetSelect");
+      const fsmInput = document.getElementById("fsmInput");
+      const testStringInput = document.getElementById("testStringInput");
+      const fsmStatusBanner = document.getElementById("fsmStatusBanner");
+      const simStatusBanner = document.getElementById("simStatusBanner");
+      const stringRibbon = document.getElementById("stringRibbon");
+      const svgEl = document.getElementById("fsmSvg");
+      const transitionTableWrap = document.getElementById(
+        "transitionTableWrap",
+      );
+      const stepLogWrap = document.getElementById("stepLogWrap");
+
+      Object.keys(PRESETS).forEach((name) => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        presetSelect.appendChild(opt);
+      });
+
+      function splitItems(raw) {
+        return raw
+          .trim()
+          .replace(/^[\{\[]|[\}\]]$/g, "")
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
+      }
+
+      function parseFSM(text) {
+        const errors = [];
+        let states = [];
+        let alphabet = [];
+        let startState = "";
+        let acceptStates = new Set();
+        const transitions = new Map();
+        let inDelta = false;
+
+        const lines = text.split(/\r?\n/);
+        lines.forEach((raw, i) => {
+          const lineNo = i + 1;
+          let line = raw.trim();
+          if (!line || line.startsWith("#")) return;
+
+          if (/^(delta|δ)\s*:/i.test(line)) {
+            inDelta = true;
+            const rest = line.split(":", 2)[1].trim();
+            if (!rest) return;
+            line = rest;
+          }
+
+          if (!inDelta) {
+            if (!line.includes(":")) {
+              errors.push(
+                `Baris ${lineNo}: gunakan format 'Kunci: nilai' (misal Q: q0, q1).`,
+              );
+              return;
+            }
+            const idx = line.indexOf(":");
+            const key = line.slice(0, idx).trim().toLowerCase();
+            const val = line.slice(idx + 1).trim();
+
+            if (["q", "states", "himpunan state"].includes(key)) {
+              states = splitItems(val);
+            } else if (
+              ["sigma", "alphabet", "input", "e", "himpunan input"].includes(
+                key,
+              )
+            ) {
+              alphabet = splitItems(val).filter(
+                (s) => !["$", "eps", "epsilon", "ε"].includes(s),
+              );
+            } else if (["s", "start", "q0", "state awal"].includes(key)) {
+              startState = val.replace(/[\{\}\s]/g, "");
+            } else if (["f", "accept", "final", "state akhir"].includes(key)) {
+              acceptStates = new Set(splitItems(val));
+            } else {
+              errors.push(`Baris ${lineNo}: kunci '${key}' tidak dikenali.`);
+            }
+          } else {
+            const sep = line.includes("->")
+              ? "->"
+              : line.includes("→")
+                ? "→"
+                : null;
+            if (!sep) {
+              errors.push(
+                `Baris ${lineNo}: aturan transisi harus memakai '->' (contoh: q0, 0 -> q1).`,
+              );
+              return;
+            }
+            const [left, right] = line.split(sep).map((p) => p.trim());
+            const leftParts = left.split(",").map((p) => p.trim());
+            if (leftParts.length !== 2) {
+              errors.push(
+                `Baris ${lineNo}: bagian kiri harus 'state, simbol'.`,
+              );
+              return;
+            }
+            const [src, sym] = leftParts;
+            if (["$", "eps", "epsilon", "ε"].includes(sym)) {
+              errors.push(
+                `Baris ${lineNo}: transisi epsilon ('${sym}') tidak digunakan pada tugas DFA/NFA.`,
+              );
+              return;
+            }
+            const targets = splitItems(right);
+            if (targets.length === 0) {
+              errors.push(`Baris ${lineNo}: state tujuan tidak boleh kosong.`);
+              return;
+            }
+            const keyPair = `${src}|||${sym}`;
+            if (!transitions.has(keyPair)) transitions.set(keyPair, []);
+            const arr = transitions.get(keyPair);
+            targets.forEach((t) => {
+              if (!arr.includes(t)) arr.push(t);
+            });
+          }
+        });
+
+        const stateSet = new Set(states);
+        if (states.length === 0) errors.push("Himpunan state (Q) wajib diisi.");
+        if (alphabet.length === 0)
+          errors.push("Himpunan simbol input (Sigma) wajib diisi.");
+        if (!startState) errors.push("State awal (S) wajib diisi.");
+        else if (!stateSet.has(startState))
+          errors.push(`State awal '${startState}' tidak ada di Q.`);
+
+        acceptStates.forEach((f) => {
+          if (!stateSet.has(f))
+            errors.push(`State akhir '${f}' tidak ada di Q.`);
+        });
+
+        const alphaSet = new Set(alphabet);
+        transitions.forEach((targets, keyPair) => {
+          const [src, sym] = keyPair.split("|||");
+          if (!stateSet.has(src))
+            errors.push(`State asal '${src}' tidak ada di Q.`);
+          if (!alphaSet.has(sym))
+            errors.push(`Simbol '${sym}' tidak ada di Sigma.`);
+          targets.forEach((t) => {
+            if (!stateSet.has(t))
+              errors.push(`State tujuan '${t}' tidak ada di Q.`);
+          });
+        });
+
+        if (errors.length > 0) return { fsm: null, errors };
+        return {
+          fsm: { states, alphabet, startState, acceptStates, transitions },
+          errors: [],
+        };
+      }
+
+      function classifyFSM(fsm) {
+        for (const st of fsm.states) {
+          for (const sym of fsm.alphabet) {
+            const targets = fsm.transitions.get(`${st}|||${sym}`) || [];
+            if (targets.length !== 1) {
+              return {
+                type: "NFA (Non-deterministic FA)",
+                css: "info",
+                detail: `State '${st}' pada simbol '${sym}' memiliki ${targets.length} tujuan (DFA mewajibkan tepat 1 tujuan per state dan simbol).`,
+              };
+            }
+          }
+        }
+        return {
+          type: "DFA (Deterministic FA)",
+          css: "ok",
+          detail:
+            "Setiap state dan setiap simbol di Sigma memiliki tepat 1 state tujuan.",
+        };
+      }
+
+      function simulateString(fsm, str) {
+        const steps = [];
+        let currentStates = [fsm.startState];
+        const alphaSet = new Set(fsm.alphabet);
+
+        const isAccepted = (stList) =>
+          stList.some((s) => fsm.acceptStates.has(s));
+
+        steps.push({
+          stepIndex: 0,
+          charRead: "",
+          remaining: str,
+          activeStates: [...currentStates],
+          usedEdges: [],
+          status:
+            str.length === 0
+              ? isAccepted(currentStates)
+                ? "ACCEPTED"
+                : "REJECTED"
+              : "RUNNING",
+        });
+
+        for (let i = 0; i < str.length; i++) {
+          const ch = str[i];
+          const rem = str.slice(i + 1);
+          const stepNo = i + 1;
+
+          if (!alphaSet.has(ch)) {
+            steps.push({
+              stepIndex: stepNo,
+              charRead: ch,
+              remaining: rem,
+              activeStates: [],
+              usedEdges: [],
+              status: "INVALID_SYMBOL",
+            });
+            break;
+          }
+
+          const nextStates = [];
+          const usedEdges = [];
+
+          currentStates.forEach((st) => {
+            const targets = fsm.transitions.get(`${st}|||${ch}`) || [];
+            targets.forEach((tgt) => {
+              usedEdges.push({ from: st, symbol: ch, to: tgt });
+              if (!nextStates.includes(tgt)) nextStates.push(tgt);
+            });
+          });
+
+          const isFinal = stepNo === str.length;
+          let status = "RUNNING";
+          if (nextStates.length === 0) {
+            status = isFinal ? "REJECTED" : "RUNNING";
+          } else if (isFinal) {
+            status = isAccepted(nextStates) ? "ACCEPTED" : "REJECTED";
+          }
+
+          steps.push({
+            stepIndex: stepNo,
+            charRead: ch,
+            remaining: rem,
+            activeStates: nextStates,
+            usedEdges,
+            status,
+          });
+
+          currentStates = nextStates;
+        }
+
+        return steps;
+      }
+
+      function initNodePositions(fsm) {
+        const WIDTH = 820;
+        const HEIGHT = 360;
+        const count = fsm.states.length;
+        const cx = WIDTH / 2;
+        const cy = HEIGHT / 2 + 8;
+        const rx = Math.min(310, Math.max(140, count * 52));
+        const ry = Math.min(115, Math.max(80, count * 20));
+
+        const nextPos = {};
+        fsm.states.forEach((st, idx) => {
+          if (nodePositions[st]) {
+            nextPos[st] = nodePositions[st];
+          } else if (count === 1) {
+            nextPos[st] = { x: cx, y: cy };
+          } else {
+            const angle = (2 * Math.PI * idx) / count - Math.PI;
+            nextPos[st] = {
+              x: Math.round(cx + rx * Math.cos(angle)),
+              y: Math.round(cy + ry * Math.sin(angle)),
+            };
+          }
+        });
+        nodePositions = nextPos;
+      }
+
+      function svgNode(tag, attrs = {}) {
+        const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+        Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+        return el;
+      }
+
+      function renderGraph() {
+        if (!currentFSM) return;
+        svgEl.innerHTML = "";
+        const RADIUS = 26;
+
+        const step =
+          simStarted && simSteps[currentStepIdx]
+            ? simSteps[currentStepIdx]
+            : {
+                activeStates: [currentFSM.startState],
+                usedEdges: [],
+                status: "READY",
+              };
+
+        const isRejectedEnd =
+          simStarted &&
+          ["REJECTED", "INVALID_SYMBOL"].includes(step.status) &&
+          currentStepIdx === simSteps.length - 1;
+
+        const activeSet = new Set(step.activeStates);
+        const usedSet = new Set(
+          step.usedEdges.map((e) => `${e.from}|${e.symbol}|${e.to}`),
+        );
+
+        const defs = svgNode("defs");
+        const mNorm = svgNode("marker", {
+          id: "arr-norm",
+          viewBox: "0 0 10 10",
+          refX: "9",
+          refY: "5",
+          markerWidth: "7",
+          markerHeight: "7",
+          orient: "auto-start-reverse",
+        });
+        mNorm.appendChild(
+          svgNode("path", { d: "M 0 1 L 10 5 L 0 9 z", fill: "#44403c" }),
+        );
+
+        const mAct = svgNode("marker", {
+          id: "arr-act",
+          viewBox: "0 0 10 10",
+          refX: "9",
+          refY: "5",
+          markerWidth: "7",
+          markerHeight: "7",
+          orient: "auto-start-reverse",
+        });
+        mAct.appendChild(
+          svgNode("path", { d: "M 0 1 L 10 5 L 0 9 z", fill: "#ca8a04" }),
+        );
+
+        defs.appendChild(mNorm);
+        defs.appendChild(mAct);
+        svgEl.appendChild(defs);
+
+        const startPos = nodePositions[currentFSM.startState];
+        if (startPos) {
+          svgEl.appendChild(
+            svgNode("line", {
+              x1: startPos.x - RADIUS - 42,
+              y1: startPos.y,
+              x2: startPos.x - RADIUS - 2,
+              y2: startPos.y,
+              stroke: "#1f1c18",
+              "stroke-width": "2",
+              "marker-end": "url(#arr-norm)",
+            }),
+          );
+        }
+
+        const grouped = new Map();
+        currentFSM.transitions.forEach((targets, keyPair) => {
+          const [from, symbol] = keyPair.split("|||");
+          targets.forEach((to) => {
+            const edgeKey = `${from}->${to}`;
+            if (!grouped.has(edgeKey)) {
+              grouped.set(edgeKey, { from, to, symbols: [], active: false });
+            }
+            const item = grouped.get(edgeKey);
+            if (!item.symbols.includes(symbol)) item.symbols.push(symbol);
+            if (usedSet.has(`${from}|${symbol}|${to}`)) item.active = true;
+          });
+        });
+
+        grouped.forEach((item) => {
+          const p1 = nodePositions[item.from];
+          const p2 = nodePositions[item.to];
+          if (!p1 || !p2) return;
+
+          const stroke = item.active ? "#ca8a04" : "#44403c";
+          const width = item.active ? "2.6" : "1.6";
+          const marker = item.active ? "url(#arr-act)" : "url(#arr-norm)";
+          const label = item.symbols.join(",");
+
+          if (item.from === item.to) {
+            const d = `M ${p1.x - 12} ${p1.y - RADIUS + 2} C ${p1.x - 34} ${p1.y - 72}, ${p1.x + 34} ${p1.y - 72}, ${p1.x + 12} ${p1.y - RADIUS + 2}`;
+            svgEl.appendChild(
+              svgNode("path", {
+                d,
+                fill: "none",
+                stroke,
+                "stroke-width": width,
+                "marker-end": marker,
+              }),
+            );
+            const txt = svgNode("text", {
+              x: p1.x,
+              y: p1.y - 64,
+              "text-anchor": "middle",
+              "font-size": "13",
+              "font-weight": item.active ? "700" : "500",
+              fill: item.active ? "#a16207" : "#1f1c18",
+            });
+            txt.textContent = label;
+            svgEl.appendChild(txt);
+          } else {
+            const dx = p2.x - p1.x;
+            const dy = p2.y - p1.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const px = -ny;
+            const py = nx;
+
+            const curve = grouped.has(`${item.to}->${item.from}`) ? 24 : 0;
+            const x1 = p1.x + nx * RADIUS;
+            const y1 = p1.y + ny * RADIUS;
+            const x2 = p2.x - nx * (RADIUS + 2);
+            const y2 = p2.y - ny * (RADIUS + 2);
+            const mx = (x1 + x2) / 2 + px * curve;
+            const my = (y1 + y2) / 2 + py * curve;
+
+            const d =
+              curve === 0
+                ? `M ${x1} ${y1} L ${x2} ${y2}`
+                : `M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}`;
+            svgEl.appendChild(
+              svgNode("path", {
+                d,
+                fill: "none",
+                stroke,
+                "stroke-width": width,
+                "marker-end": marker,
+              }),
+            );
+
+            const txt = svgNode("text", {
+              x: mx,
+              y: my - 7,
+              "text-anchor": "middle",
+              "font-size": "13",
+              "font-weight": item.active ? "700" : "500",
+              fill: item.active ? "#a16207" : "#1f1c18",
+            });
+            txt.textContent = label;
+            svgEl.appendChild(txt);
+          }
+        });
+
+        currentFSM.states.forEach((st) => {
+          const pos = nodePositions[st];
+          if (!pos) return;
+          const isActive = activeSet.has(st);
+          const isAccept = currentFSM.acceptStates.has(st);
+
+          const g = svgNode("g", {
+            transform: `translate(${pos.x}, ${pos.y})`,
+            style: "cursor: grab;",
+          });
+          let fill = isAccept ? "#dcfce7" : "#ffffff";
+          let border = isAccept ? "#15803d" : "#1f1c18";
+
+          if (isActive) {
+            fill = isRejectedEnd ? "#fecaca" : "#fde047";
+            border = isRejectedEnd ? "#be123c" : "#b45309";
+          }
+
+          g.appendChild(
+            svgNode("circle", {
+              r: RADIUS,
+              fill,
+              stroke: border,
+              "stroke-width": isActive ? "2.8" : "1.8",
+            }),
+          );
+
+          if (isAccept) {
+            g.appendChild(
+              svgNode("circle", {
+                r: RADIUS - 5,
+                fill: "none",
+                stroke: border,
+                "stroke-width": "1.6",
+              }),
+            );
+          }
+
+          const lbl = svgNode("text", {
+            "text-anchor": "middle",
+            "dominant-baseline": "central",
+            "font-size": "13",
+            "font-weight": "700",
+            fill: "#1f1c18",
+          });
+          lbl.textContent = st;
+          g.appendChild(lbl);
+
+          g.addEventListener("mousedown", () => {
+            draggingState = st;
+          });
+          svgEl.appendChild(g);
+        });
+      }
+
+      svgEl.addEventListener("mousemove", (e) => {
+        if (!draggingState) return;
+        const rect = svgEl.getBoundingClientRect();
+        const sx = 820 / rect.width;
+        const sy = 360 / rect.height;
+        nodePositions[draggingState] = {
+          x: Math.max(55, Math.min(765, (e.clientX - rect.left) * sx)),
+          y: Math.max(72, Math.min(315, (e.clientY - rect.top) * sy)),
+        };
+        renderGraph();
+      });
+
+      window.addEventListener("mouseup", () => {
+        draggingState = null;
+      });
+
+      function renderRibbon() {
+        const str = testStringInput.value;
+        if (!str) {
+          stringRibbon.innerHTML = "<span>String uji kosong (ε).</span>";
+          return;
+        }
+        const nextIdx = simStarted ? currentStepIdx : 0;
+        const isFinished =
+          simStarted &&
+          simSteps.length > 0 &&
+          currentStepIdx >= simSteps.length - 1;
+
+        const items = [...str].map((ch, idx) => {
+          if (!isFinished && idx === nextIdx) {
+            return `<span class="char-box char-next">${ch}</span>`;
+          }
+          if (simStarted && idx < nextIdx) {
+            return `<span class="char-box char-done">${ch}</span>`;
+          }
+          return `<span class="char-box">${ch}</span>`;
+        });
+
+        stringRibbon.innerHTML = `<span>Simbol berikutnya:</span> ${items.join("")}`;
+      }
+
+      function renderSimBanner() {
+        if (!currentFSM) return;
+        if (!simStarted || simSteps.length === 0) {
+          simStatusBanner.className = "banner info";
+          simStatusBanner.innerHTML = `Siap simulasi — State awal: <b>${currentFSM.startState}</b>. Klik <b>Start / Reset</b>, <b>Step Forward</b>, atau <b>Run All</b>.`;
+          return;
+        }
+
+        const step = simSteps[currentStepIdx];
+        const activeText =
+          step.activeStates.length > 0 ? step.activeStates.join(", ") : "∅";
+
+        if (step.status === "ACCEPTED") {
+          simStatusBanner.className = "banner ok";
+          simStatusBanner.innerHTML = `<b>ACCEPTED</b> — String diterima! State aktif akhir: <b>[${activeText}]</b> (Langkah ${step.stepIndex}/${simSteps.length - 1})`;
+        } else if (step.status === "REJECTED") {
+          simStatusBanner.className = "banner err";
+          simStatusBanner.innerHTML = `<b>REJECTED</b> — String ditolak! State aktif akhir: <b>[${activeText}]</b> (Langkah ${step.stepIndex}/${simSteps.length - 1})`;
+        } else if (step.status === "INVALID_SYMBOL") {
+          simStatusBanner.className = "banner err";
+          simStatusBanner.innerHTML = `<b>REJECTED</b> — Simbol <b>'${step.charRead}'</b> tidak ada di dalam Sigma (${currentFSM.alphabet.join(", ")}).`;
+        } else {
+          simStatusBanner.className = "banner info";
+          simStatusBanner.innerHTML = `Langkah <b>${step.stepIndex}/${simSteps.length - 1}</b> — State aktif: <b>[${activeText}]</b> | Sisa string: <b>'${step.remaining || "ε"}'</b>`;
+        }
+      }
+
+      function renderTransitionTable() {
+        if (!currentFSM) return;
+        const headers = ["State", ...currentFSM.alphabet];
+        const thead = `<thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead>`;
+        const tbodyRows = currentFSM.states.map((st) => {
+          const badges = [];
+          if (st === currentFSM.startState) badges.push("→ Start");
+          if (currentFSM.acceptStates.has(st)) badges.push("* Accept");
+          const label = badges.length ? `${st} (${badges.join(", ")})` : st;
+
+          const cols = currentFSM.alphabet.map((sym) => {
+            const tgts = currentFSM.transitions.get(`${st}|||${sym}`) || [];
+            return `<td>${tgts.length ? tgts.join(", ") : "—"}</td>`;
+          });
+          return `<tr><td><b>${label}</b></td>${cols.join("")}</tr>`;
+        });
+        transitionTableWrap.innerHTML = `<table>${thead}<tbody>${tbodyRows.join("")}</tbody></table>`;
+      }
+
+      function renderStepLog() {
+        if (!simStarted || simSteps.length === 0) {
+          stepLogWrap.innerHTML = `<div class="hint" style="padding: 8px;">Jalankan simulasi untuk melihat riwayat langkah demi langkah.</div>`;
+          return;
+        }
+
+        const thead = `<thead><tr><th>Langkah</th><th>Simbol</th><th>Transisi</th><th>State Aktif</th><th>Status</th></tr></thead>`;
+        const rows = simSteps.map((s) => {
+          const trans = s.usedEdges.length
+            ? s.usedEdges
+                .map((e) => `${e.from} --(${e.symbol})--> ${e.to}`)
+                .join(", ")
+            : "—";
+          const active = s.activeStates.length
+            ? s.activeStates.join(", ")
+            : "∅";
+          const highlight =
+            s.stepIndex === currentStepIdx
+              ? ' style="background:#fef9c3;"'
+              : "";
+          return `<tr${highlight}>
+          <td>${s.stepIndex}</td>
+          <td>${s.charRead || "Awal"}</td>
+          <td>${trans}</td>
+          <td><b>${active}</b></td>
+          <td>${s.status}</td>
+        </tr>`;
+        });
+        stepLogWrap.innerHTML = `<table>${thead}<tbody>${rows.join("")}</tbody></table>`;
+      }
+
+      function refreshAll() {
+        renderRibbon();
+        renderSimBanner();
+        renderGraph();
+        renderTransitionTable();
+        renderStepLog();
+      }
+
+      function applyFSMDefinition(resetPositions = false) {
+        const { fsm, errors } = parseFSM(fsmInput.value);
+        if (errors.length > 0) {
+          fsmStatusBanner.className = "banner err";
+          fsmStatusBanner.innerHTML = `<b>Definisi FSM belum valid:</b><br>${errors.map((e) => `• ${e}`).join("<br>")}`;
+          return false;
+        }
+        currentFSM = fsm;
+        if (resetPositions) nodePositions = {};
+        initNodePositions(currentFSM);
+        simStarted = false;
+        simSteps = [];
+        currentStepIdx = 0;
+
+        const info = classifyFSM(currentFSM);
+        fsmStatusBanner.className = `banner ${info.css}`;
+        fsmStatusBanner.innerHTML = `<b>${info.type}</b> — ${info.detail}`;
+        refreshAll();
+        return true;
+      }
+
+      function ensureSimulationReady() {
+        if (!currentFSM && !applyFSMDefinition(false)) return false;
+        if (!simStarted || simSteps.length === 0) {
+          simSteps = simulateString(currentFSM, testStringInput.value);
+          currentStepIdx = 0;
+          simStarted = true;
+        }
+        return true;
+      }
+
+      function generateRandomFSMText(type) {
+        const states = ["q0", "q1", "q2"];
+        const alphabet = ["0", "1"];
+        const lines = [
+          "Q: q0, q1, q2",
+          "Sigma: 0, 1",
+          "S: q0",
+          "F: q2",
+          "delta:",
+        ];
+
+        if (type === "DFA") {
+          states.forEach((s) => {
+            alphabet.forEach((a) => {
+              const tgt = states[Math.floor(Math.random() * states.length)];
+              lines.push(`${s}, ${a} -> ${tgt}`);
+            });
+          });
+        } else {
+          let added = 0;
+          states.forEach((s) => {
+            alphabet.forEach((a) => {
+              const count = Math.floor(Math.random() * 3);
+              if (count > 0) {
+                const shuffled = [...states]
+                  .sort(() => Math.random() - 0.5)
+                  .slice(0, count);
+                lines.push(`${s}, ${a} -> ${shuffled.join(", ")}`);
+                added++;
+              }
+            });
+          });
+          if (added === 0) lines.push("q0, 0 -> q1");
+        }
+        return lines.join("\n");
+      }
+
+      function generateExampleString(mode) {
+        if (!currentFSM) return "";
+        const alpha = currentFSM.alphabet;
+        if (mode === "random") {
+          const len = 2 + Math.floor(Math.random() * 4);
+          return Array.from(
+            { length: len },
+            () => alpha[Math.floor(Math.random() * alpha.length)],
+          ).join("");
+        }
+
+        const queue = [{ states: [currentFSM.startState], str: "" }];
+        const visited = new Set([currentFSM.startState]);
+        let foundAcc = null;
+        let foundRej = null;
+
+        while (queue.length > 0 && (!foundAcc || !foundRej)) {
+          const { states, str } = queue.shift();
+          if (str.length > 8) continue;
+
+          const acc = states.some((s) => currentFSM.acceptStates.has(s));
+          if (acc && !foundAcc && str.length > 0) foundAcc = str;
+          if (!acc && !foundRej && str.length > 0) foundRej = str;
+
+          for (const sym of alpha) {
+            const nxt = [];
+            states.forEach((st) => {
+              (currentFSM.transitions.get(`${st}|||${sym}`) || []).forEach(
+                (t) => {
+                  if (!nxt.includes(t)) nxt.push(t);
+                },
+              );
+            });
+            const nxtStr = str + sym;
+            const sig = [...nxt].sort().join(",");
+            if (nxt.length > 0 && !visited.has(sig) && nxtStr.length <= 8) {
+              visited.add(sig);
+              queue.push({ states: nxt, str: nxtStr });
+            }
+          }
+        }
+
+        if (mode === "acceptable" && foundAcc) return foundAcc;
+        if (mode === "unacceptable" && foundRej) return foundRej;
+        return Array.from(
+          { length: 3 },
+          () => alpha[Math.floor(Math.random() * alpha.length)],
+        ).join("");
+      }
+
+      document.getElementById("btnLoadPreset").addEventListener("click", () => {
+        const selected = PRESETS[presetSelect.value];
+        if (!selected) return;
+        fsmInput.value = selected.text;
+        testStringInput.value = selected.defaultString;
+        applyFSMDefinition(true);
+      });
+
+      document.getElementById("btnRandomFSM").addEventListener("click", () => {
+        const selectedType = document.querySelector(
+          'input[name="randType"]:checked',
+        ).value;
+        fsmInput.value = generateRandomFSMText(selectedType);
+        applyFSMDefinition(true);
+      });
+
+      document.getElementById("btnParseFSM").addEventListener("click", () => {
+        applyFSMDefinition(false);
+      });
+
+      document.getElementById("btnRandStr").addEventListener("click", () => {
+        testStringInput.value = generateExampleString("random");
+        simStarted = false;
+        ensureSimulationReady();
+        refreshAll();
+      });
+
+      document.getElementById("btnAccStr").addEventListener("click", () => {
+        testStringInput.value = generateExampleString("acceptable");
+        simStarted = false;
+        ensureSimulationReady();
+        refreshAll();
+      });
+
+      document.getElementById("btnUnaccStr").addEventListener("click", () => {
+        testStringInput.value = generateExampleString("unacceptable");
+        simStarted = false;
+        ensureSimulationReady();
+        refreshAll();
+      });
+
+      document.getElementById("btnReset").addEventListener("click", () => {
+        simStarted = false;
+        if (ensureSimulationReady()) refreshAll();
+      });
+
+      document.getElementById("btnBack").addEventListener("click", () => {
+        if (!ensureSimulationReady()) return;
+        if (currentStepIdx > 0) currentStepIdx--;
+        refreshAll();
+      });
+
+      document.getElementById("btnNext").addEventListener("click", () => {
+        const wasStarted = simStarted;
+        if (!ensureSimulationReady()) return;
+        if (wasStarted && currentStepIdx < simSteps.length - 1) {
+          currentStepIdx++;
+        } else if (!wasStarted && simSteps.length > 1) {
+          currentStepIdx = 1;
+        }
+        refreshAll();
+      });
+
+      document.getElementById("btnAll").addEventListener("click", () => {
+        simStarted = false;
+        if (!ensureSimulationReady()) return;
+        currentStepIdx = simSteps.length - 1;
+        refreshAll();
+      });
+
+      testStringInput.addEventListener("input", () => {
+        simStarted = false;
+        simSteps = [];
+        currentStepIdx = 0;
+        refreshAll();
+      });
+
+      // Inisialisasi awal
+      const firstKey = Object.keys(PRESETS)[0];
+      fsmInput.value = PRESETS[firstKey].text;
+      testStringInput.value = PRESETS[firstKey].defaultString;
+      applyFSMDefinition(true);
+    </script>
+  </body>
+</html>
